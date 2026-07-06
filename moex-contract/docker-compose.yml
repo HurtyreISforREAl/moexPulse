@@ -1,0 +1,76 @@
+services:
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: moex-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  ocr-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: moex-ocr
+    entrypoint: ["python3", "/app/ocr_server.py"]
+    ports:
+      - "5001:5001"
+    environment:
+      OCR_LANG: "ru,en"
+      OCR_GPU: "false"
+      OCR_LOG_LEVEL: "info"
+      OCR_PORT: "5001"
+    volumes:
+      - easyocr-models:/root/.EasyOCR
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5001/health').status==200 else 1)\" || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+  go-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: moex-go
+    entrypoint: ["/app/server"]
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: "8080"
+      OLLAMA_BASE_URL: "http://ollama:11434"
+      OLLAMA_MODEL: "qwen2.5:7b"
+      OLLAMA_TIMEOUT: "900s"
+      OLLAMA_MAX_RETRIES: "2"
+      OCR_BASE_URL: "http://ocr-service:5001"
+      OCR_TIMEOUT: "60s"
+      SESSION_TTL: "60m"
+      SESSION_CLEANUP_INTERVAL: "5m"
+      SERVER_MAX_RECEIVE_SIZE: "33554432"
+      STATIC_DIR: "/app/static"
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ocr-service:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import socket,sys; s=socket.socket(); s.settimeout(3); sys.exit(0 if s.connect_ex(('localhost',8080))==0 else 1)\" || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  ollama-models:
+  easyocr-models:

@@ -1,0 +1,24 @@
+/.claude
+/.venv
+
+scripts/venv/
+scripts/.venv/
+scripts/venv-paddle/
+scripts/venv-easy/
+__pycache__/
+
+scripts/_ocr_compare/images/
+scripts/_ocr_compare/out/
+
+node_modules/
+
+**/temporary screenshots/
+**/*.log
+/server
+/server.exe
+
+case moex/landing page/skills/
+case moex/landing page/node_modules/
+case moex/landing page/package-lock.json
+
+web/

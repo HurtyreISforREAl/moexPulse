@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package moex.contract.v1;
+
+option go_package = "github.com/team/moex-contract/gen/moex/contract/v1/contractv1";
+
+service ContractProcessor {
+  rpc Process(ProcessRequest) returns (ProcessResponse);
+  rpc GetSession(GetSessionRequest) returns (ProcessResponse);
+}
+
+message ProcessRequest {
+  bytes  file_content  = 1;
+  string filename      = 2;
+  string content_type  = 3;
+}
+
+message GetSessionRequest {
+  string session_id = 1;
+}
+
+message ProcessResponse {
+  string                    session_id         = 1;
+  ProcessStatus             status             = 2;
+  map<string, FieldValue>   fields             = 3;
+  repeated ValidationError  validation_errors  = 4;
+  string                    error_message      = 5;
+}
+
+enum ProcessStatus {
+  PROCESS_STATUS_UNSPECIFIED = 0;
+  PROCESS_STATUS_PENDING     = 1;
+  PROCESS_STATUS_SUCCESS     = 2;
+  PROCESS_STATUS_ERROR       = 3;
+}
+
+message FieldValue {
+  string    value             = 1;
+  float     confidence        = 2;
+  FieldKind kind              = 3;
+  bool      required          = 4;
+  bool      reference_matched = 5;
+}
+
+enum FieldKind {
+  FIELD_KIND_UNSPECIFIED = 0;
+  FIELD_KIND_FREE_TEXT   = 1;
+  FIELD_KIND_REFERENCE   = 2;
+}
+
+message ValidationError {
+  string   field          = 1;
+  string   message        = 2;
+  Severity severity       = 3;
+  string   rule_code      = 4;
+  repeated string related_fields = 5;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_WARNING     = 1;
+  SEVERITY_ERROR       = 2;
+}

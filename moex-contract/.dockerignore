@@ -1,0 +1,18 @@
+/server
+/server.exe
+
+scripts/venv/
+scripts/.venv/
+.venv/
+__pycache__/
+*.pyc
+
+node_modules/
+
+.git/
+.gitignore
+.claude/
+*.log
+
+README.md
+**/temporary screenshots/
